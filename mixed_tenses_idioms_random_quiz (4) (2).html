@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Mixed Tenses + Idioms Challenge</title>
+<style>
+  :root {
+    --bg1:#0b3b8c;
+    --bg2:#1098ad;
+    --bg3:#f59e0b;
+    --card:rgba(255,255,255,.88);
+    --panel:rgba(255,255,255,.82);
+    --line:rgba(11,36,71,.18);
+    --text:#0b2447;
+    --muted:#23486f;
+    --green:#22c55e;
+    --blue:#7dd3fc;
+    --red:#ff8b8b;
+    --yellow:#facc15;
+    --shadow:0 16px 40px rgba(0,0,0,.24);
+    --dark:#0b2447;
+  }
+  * { box-sizing:border-box; }
+  html, body {
+    margin:0; padding:0; width:100%; height:100%;
+    font-family: Arial, Helvetica, sans-serif; color:var(--text);
+    background: linear-gradient(145deg, var(--bg1), var(--bg2) 52%, var(--bg3));
+    overflow:hidden;
+  }
+  canvas { position:fixed; inset:0; display:block; }
+  #app { position:fixed; inset:0; padding:12px; }
+  .shell {
+    width:min(1180px, calc(100vw - 24px));
+    margin:0 auto;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .topbar, .main {
+    border:1px solid var(--line);
+    background:var(--card);
+    border-radius:24px;
+    box-shadow:var(--shadow);
+    backdrop-filter: blur(8px);
+  }
+  .topbar {
+    padding:14px 18px;
+    display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .title {
+    font-size:clamp(20px,2.8vw,34px);
+    line-height:1.02;
+    font-weight:900;
+  }
+  .subtitle { color:var(--muted); font-size:clamp(11px,1.5vw,14px); margin-top:4px; font-weight:700; }
+  .accent-blue { color:var(--blue); }
+  .accent-green { color:#86efac; }
+  .accent-yellow { color:var(--yellow); }
+  .pillbar { display:flex; flex-wrap:wrap; gap:8px; }
+  .pill {
+    padding:10px 14px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.95);
+    font-weight:800;
+    font-size:14px;
+  }
+  .main {
+    flex:1; min-height:0; padding:18px; overflow:auto;
+  }
+  .screen { display:none; height:100%; }
+  .screen.active { display:block; }
+  .welcome {
+    display:grid;
+    grid-template-columns:1.05fr .95fr;
+    gap:18px;
+  }
+  .panel {
+    border:1px solid var(--line);
+    background:var(--panel);
+    border-radius:24px;
+    padding:18px;
+  }
+  .hero {
+    font-size:clamp(28px,4.4vw,50px);
+    font-weight:900;
+    line-height:1.02;
+    margin:0 0 14px;
+  }
+  .lead {
+    font-size:clamp(14px,1.6vw,17px);
+    line-height:1.5;
+    color:var(--muted);
+    margin-bottom:16px;
+  }
+  .grid2 {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  .item {
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.92);
+    border-radius:18px;
+    padding:12px 14px;
+    font-size:clamp(14px,1.45vw,16px);
+    line-height:1.4;
+  }
+  .topic {
+    display:inline-flex;
+    padding:8px 12px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.12);
+    font-weight:800;
+    font-size:13px;
+    margin:0 8px 8px 0;
+  }
+  button {
+    border:none; border-radius:18px; padding:13px 17px; min-height:50px;
+    font-size:15px; font-weight:900; cursor:pointer;
+    background:linear-gradient(135deg, var(--blue), #86efac);
+    color:#04294a; box-shadow:0 10px 24px rgba(0,0,0,.18);
+  }
+  button.secondary {
+    background:rgba(255,255,255,.92);
+    color:var(--text); border:1px solid var(--line);
+  }
+  .buttonRow { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+  .questionMeta { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  #questionText {
+    font-size:clamp(19px,2.4vw,29px);
+    font-weight:900;
+    line-height:1.24;
+    margin-bottom:14px;
+    white-space:normal;
+  }
+  .meter {
+    width:100%; height:16px; border-radius:999px;
+    background:rgba(255,255,255,.12);
+    overflow:hidden; border:1px solid var(--line); margin-bottom:16px;
+  }
+  #timeBar {
+    width:100%; height:100%;
+    background:linear-gradient(90deg, var(--blue), #86efac);
+  }
+  .options {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  .option {
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.95);
+    border-radius:18px;
+    padding:14px;
+    font-size:clamp(16px,1.8vw,21px);
+    font-weight:800;
+    color:var(--text);
+    text-align:left;
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    min-height:92px;
+  }
+  .option:hover { transform:translateY(-1px); }
+  .option.disabled { pointer-events:none; opacity:.9; }
+  .option.correct { outline:2px solid var(--green); background:rgba(34,197,94,.18); }
+  .option.wrong { outline:2px solid var(--red); background:rgba(239,68,68,.18); }
+  .letter {
+    width:38px; height:38px; border-radius:12px;
+    background:rgba(11,36,71,.10);
+    display:grid; place-items:center; flex:0 0 auto;
+    font-size:19px; font-weight:900;
+  }
+  #feedback {
+    color:var(--text);
+    margin-top:14px;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.92);
+    border-radius:18px;
+    padding:14px 16px;
+    font-size:clamp(14px,1.45vw,16px);
+    line-height:1.4;
+  }
+  .quizFooter {
+    margin-top:16px;
+    display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap;
+  }
+  .tiny { font-size:13px; color:var(--muted); }
+  .stats {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:12px; margin:16px 0;
+  }
+  .stat {
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.95);
+    border-radius:18px;
+    padding:16px;
+  }
+  .stat strong {
+    display:block;
+    font-size:clamp(24px,3vw,38px);
+    margin-top:4px;
+  }
+  .reviewList {
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.92);
+    border-radius:18px;
+    padding:10px;
+  }
+  .reviewItem {
+    padding:12px; border-bottom:1px solid var(--line);
+  }
+  .reviewItem:last-child { border-bottom:none; }
+
+  .matchingWrap {
+    display:grid;
+    grid-template-columns:1fr;
+    gap:16px;
+  }
+  .matchPanel {
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.92);
+    border-radius:20px;
+    padding:14px;
+  }
+  .matchPanelTitle {
+    font-size:18px;
+    font-weight:900;
+    margin-bottom:12px;
+  }
+  .matchRow {
+    display:grid;
+    grid-template-columns:1fr auto;
+    gap:12px;
+    align-items:center;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.92);
+    border-radius:16px;
+    padding:12px;
+    margin-bottom:10px;
+  }
+  .matchLeft {
+    font-size:clamp(15px,1.6vw,17px);
+    line-height:1.35;
+    font-weight:700;
+  }
+  .matchSelect {
+    min-width:240px;
+    border-radius:14px;
+    border:1px solid var(--line);
+    background:rgba(13,43,76,.92);
+    color:#fff;
+    padding:12px 14px;
+    font-size:16px;
+    font-weight:800;
+  }
+  .matchChoice {
+    color:var(--text);
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.92);
+    border-radius:16px;
+    padding:12px;
+    margin-bottom:10px;
+    font-size:clamp(14px,1.45vw,16px);
+    line-height:1.35;
+  }
+  .matchChoice strong {
+    color:var(--blue);
+  }
+  .matchRow.correct { outline:2px solid var(--green); background:rgba(34,197,94,.16); }
+  .matchRow.wrong { outline:2px solid var(--red); background:rgba(239,68,68,.16); }
+
+  .overlayCenter {
+    height:100%;
+    display:grid; place-items:center;
+    text-align:center;
+  }
+  .overlayBox {
+    max-width:760px;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.12);
+    border-radius:24px;
+    padding:24px;
+  }
+  .alertReason {
+    margin-top:14px;
+    padding:14px;
+    border-radius:16px;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,.92);
+    text-align:left;
+    font-size:14px;
+    line-height:1.45;
+  }
+  .alertReason strong { color: var(--red); }
+  .alertNote { margin-top:10px; font-size:13px; color:var(--muted); line-height:1.45; }
+
+  @media (max-width: 900px) {
+    .welcome, .matchingWrap, .grid2 { grid-template-columns:1fr; }
+    .options { grid-template-columns:1fr; }
+    .stats { grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    #app { padding:8px; }
+    .shell { width:calc(100vw - 16px); gap:8px; }
+    .topbar, .main { border-radius:20px; }
+    .main { padding:12px; }
+    .hero { font-size:clamp(25px,8vw,38px); }
+    #questionText { font-size:clamp(18px,5.2vw,24px); }
+    .option { min-height:74px; font-size:clamp(15px,4.6vw,19px); padding:11px; }
+    .letter { width:34px; height:34px; font-size:16px; }
+    .lead, .item, .matchLeft, .matchChoice, #feedback { font-size:14px; }
+    .matchSelect { font-size:15px; padding:11px 12px; min-width:100%; width:100%; }
+    .stats { grid-template-columns:1fr; }
+    .matchRow { grid-template-columns:1fr; }
+    button { width:100%; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="app">
+  <div class="shell">
+    <div class="topbar">
+      <div>
+        <div class="title">Mixed <span class="accent-blue">Tenses</span> + <span class="accent-yellow">Idioms</span> Challenge</div>
+        <div class="subtitle">80-question bank • fixed 30-question test • Saber Pro style • dialogues + multiple choice + idiom matching</div>
+      </div>
+      <div class="pillbar">
+        <div class="pill" id="pillProgress">Question 0 / 30</div>
+        <div class="pill" id="pillScore">Score: 0</div>
+        <div class="pill" id="pillTime">Time: 00:00</div>
+      </div>
+    </div>
+
+    <div class="main">
+      <section class="screen active" id="screenStart">
+        <div class="welcome">
+          <div class="panel">
+            <h1 class="hero">Practice grammar and idioms with <span class="accent-blue">random</span>, <span class="accent-green">interactive</span>, and <span class="accent-yellow">context-based</span> questions.</h1>
+            <div class="lead">
+              This version mixes <strong>Present Simple</strong>, <strong>Past Simple</strong>, <strong>Present Continuous</strong>, <strong>Past Continuous</strong>, <strong>Will</strong>, <strong>Going to</strong>, and a special section of <strong>idioms</strong> in matching format.
+              Only <strong>30 questions</strong> appear each time, always in a new random order from a bank of <strong>80 items</strong>. The idioms now appear together in one single matching section.
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <span class="topic">Present Simple</span>
+              <span class="topic">Present Continuous</span>
+              <span class="topic">Past Simple</span>
+              <span class="topic">Past Continuous</span>
+              <span class="topic">Will</span>
+              <span class="topic">Going to</span>
+              <span class="topic">Idioms</span>
+            </div>
+
+            <div class="buttonRow">
+              <button id="btnStart30">Start 30-Question Test</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="grid2">
+              <div class="item"><strong>Question styles</strong><br>single-answer multiple choice, short dialogues, and matching</div>
+              <div class="item"><strong>Idioms section</strong><br>left column = idiom, right column = simple meaning in English</div>
+              <div class="item"><strong>Random mode</strong><br>every attempt shows a different set of questions</div>
+              <div class="item"><strong>Grade</strong><br>automatic score from <strong>1.0 to 5.0</strong></div>
+            </div>
+            <div class="item" style="margin-top:12px;"><strong>Important:</strong> screenshot detection is not reliable in a normal browser. What this platform can detect better is tab switching, fullscreen exit, restricted shortcuts, copy, paste, and page minimization.</div>
+            <div class="item" style="margin-top:12px;"><strong>Matching tip:</strong> read the idiom first, then choose the simplest explanation. The idiom explanations use very easy English.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screenQuiz">
+        <div class="questionMeta">
+          <div class="pill" id="qTag">Category</div>
+          <div class="pill" id="qNumber">Item 1 of 30</div>
+          <div class="pill" id="qStreak">Streak: 0</div>
+        </div>
+        <div id="questionText">Question text</div>
+        <div class="meter"><div id="timeBar"></div></div>
+        <div id="questionArea"></div>
+        <div id="feedback">Choose the best answer according to the context.</div>
+        <div class="quizFooter">
+          <div class="tiny">Tip: first identify the clue: <strong>routine</strong>, <strong>now</strong>, <strong>finished past</strong>, <strong>action in progress in the past</strong>, <strong>decision now</strong>, <strong>plan before</strong>, or <strong>simple idiom meaning</strong>.</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btnCheckMatch" style="display:none;">Check Matching</button>
+            <button class="secondary" id="btnNext" style="display:none;">Next Question</button>
+            <button class="secondary" id="btnFinish" style="display:none;">Finish Test</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screenResult">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-size:clamp(26px,4vw,42px); font-weight:900;">Results</div>
+            <div class="subtitle">Review the score, grade, and wrong answers.</div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btnRestart">Restart</button>
+            <button class="secondary" id="btnPrint">Print / Save PDF</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="subtitle">Correct answers</span><strong id="resCorrect">0/30</strong></div>
+          <div class="stat"><span class="subtitle">Final grade</span><strong id="resGrade">1.0</strong></div>
+          <div class="stat"><span class="subtitle">Accuracy</span><strong id="resAcc">0%</strong></div>
+          <div class="stat"><span class="subtitle">Infractions</span><strong id="resFlags">0</strong></div>
+        </div>
+        <div class="reviewList" id="reviewList"></div>
+      </section>
+
+      <section class="screen" id="screenOverlay">
+        <div class="overlayCenter">
+          <div class="overlayBox">
+            <div style="font-size:clamp(24px,3.5vw,38px); font-weight:900; margin-bottom:12px;">Academic Integrity Warning</div>
+            <div id="overlayText" class="lead" style="margin-bottom:0;">A restricted action was detected.</div>
+            <div class="alertReason">
+              <strong>Detected issue:</strong> <span id="overlayReason">Unknown action</span><br>
+              <strong>Action taken:</strong> current question marked as incorrect and an 8-second penalty applied.
+            </div>
+            <div class="alertNote">
+              The activity will continue when you press <strong>Continue</strong>. On the next screen, the quiz moves forward automatically.
+            </div>
+            <div class="buttonRow" style="justify-content:center;">
+              <button id="btnContinue">Continue</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const RAW_QUESTION_BANK = [{"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>My sister ___ to school every day.", "options": ["go", "goes", "is going", "went"], "answer": 1, "reason": "Use present simple for routines.", "category": "Present Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Look! The baby ___ now.", "options": ["cry", "cries", "is crying", "cried"], "answer": 2, "reason": "Use present continuous for actions happening now.", "category": "Present Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Yesterday, we ___ soccer in the park.", "options": ["play", "plays", "played", "are playing"], "answer": 2, "reason": "Use past simple for finished actions in the past.", "category": "Past Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>While I ___ TV, my mom called me.", "options": ["watch", "watched", "was watching", "am watching"], "answer": 2, "reason": "Use past continuous for an action in progress in the past.", "category": "Past Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>I’m thirsty. I ___ some water.", "options": ["drink", "drank", "am going to drink", "will drink"], "answer": 3, "reason": "A quick decision at the moment usually takes will.", "category": "Will"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>We bought the tickets yesterday. We ___ to Cali next week.", "options": ["travel", "traveled", "will travel", "are going to travel"], "answer": 3, "reason": "A plan made before speaking usually takes going to.", "category": "Going To"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>My father ___ coffee every morning.", "options": ["drink", "drinks", "is drinking", "drank"], "answer": 1, "reason": "Use present simple for habits.", "category": "Present Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Please be quiet. The students ___ the test right now.", "options": ["take", "took", "are taking", "were taking"], "answer": 2, "reason": "Right now signals present continuous.", "category": "Present Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Last night, my brother ___ his homework after dinner.", "options": ["do", "does", "did", "is doing"], "answer": 2, "reason": "Last night signals past simple.", "category": "Past Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>At 8:00 p.m. yesterday, I ___ for the English exam.", "options": ["study", "studied", "was studying", "am studying"], "answer": 2, "reason": "A specific time in the past plus an action in progress takes past continuous.", "category": "Past Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>I think our team ___ the game.", "options": ["wins", "won", "will win", "is going to win"], "answer": 2, "reason": "I think usually introduces a prediction with will.", "category": "Will"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Look at those black clouds. It ___ soon.", "options": ["rains", "rained", "will rain", "is going to rain"], "answer": 3, "reason": "Visible evidence usually takes going to.", "category": "Going To"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>My friends usually ___ lunch at school.", "options": ["eat", "eats", "are eating", "ate"], "answer": 0, "reason": "Usually signals present simple.", "category": "Present Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>This week, I ___ with my aunt because my house is being painted.", "options": ["stay", "stayed", "am staying", "was staying"], "answer": 2, "reason": "A temporary situation around now can take present continuous.", "category": "Present Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Last Sunday, my parents ___ at home all day.", "options": ["stay", "stayed", "are staying", "were staying every Sunday"], "answer": 1, "reason": "Last Sunday signals a finished past action.", "category": "Past Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>When the teacher came in, the children ___ very loudly.", "options": ["talk", "talked", "were talking", "are talking"], "answer": 2, "reason": "Use past continuous for the background action.", "category": "Past Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>A: I can’t carry these books. B: Don’t worry. I ___ you.", "options": ["help", "helped", "am going to help", "will help"], "answer": 3, "reason": "An immediate offer takes will.", "category": "Will"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Sara saved money for months. She ___ a new phone tomorrow.", "options": ["buys", "bought", "will buy", "is going to buy"], "answer": 3, "reason": "A previous intention takes going to.", "category": "Going To"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>My dog ___ in the garden every afternoon.", "options": ["plays", "is playing", "played", "was playing"], "answer": 0, "reason": "Every afternoon signals present simple.", "category": "Present Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Listen! Someone ___ at the door.", "options": ["knocks", "knocked", "is knocking", "was knocking"], "answer": 2, "reason": "Listen! often introduces an action happening now.", "category": "Present Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Two days ago, we ___ our grandparents.", "options": ["visit", "visited", "are visiting", "were visiting"], "answer": 1, "reason": "Two days ago signals past simple.", "category": "Past Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>While they ___ to school, it started to rain.", "options": ["walk", "walked", "were walking", "are walking"], "answer": 2, "reason": "Use past continuous for the action already in progress.", "category": "Past Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>I’m sure she ___ the answer.", "options": ["knows", "knew", "will know", "is going to know"], "answer": 2, "reason": "A personal prediction usually takes will.", "category": "Will"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Look! He has the paint and the brush. He ___ the wall.", "options": ["paints", "painted", "will paint", "is going to paint"], "answer": 3, "reason": "There is clear evidence of a plan or action.", "category": "Going To"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>My teacher always ___ us interesting questions.", "options": ["ask", "asks", "is asking", "asked"], "answer": 1, "reason": "Always signals present simple.", "category": "Present Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Right now, we ___ a video in class.", "options": ["watch", "watched", "are watching", "were watching"], "answer": 2, "reason": "Right now signals present continuous.", "category": "Present Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Yesterday afternoon, my cousin ___ me with my math homework.", "options": ["help", "helps", "helped", "is helping"], "answer": 2, "reason": "Yesterday afternoon signals past simple.", "category": "Past Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>At that moment, the students ___ for the bus.", "options": ["wait", "waited", "were waiting", "are waiting"], "answer": 2, "reason": "At that moment points to an action in progress in the past.", "category": "Past Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>A: The classroom is very hot. B: Okay, I ___ the window.", "options": ["open", "opened", "am going to open", "will open"], "answer": 3, "reason": "A quick decision takes will.", "category": "Will"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>We already have a plan for Saturday. We ___ my grandmother.", "options": ["visit", "visited", "will visit", "are going to visit"], "answer": 3, "reason": "A plan already made takes going to.", "category": "Going To"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>My brother usually ___ breakfast at 6:30 a.m.", "options": ["have", "has", "is having", "had"], "answer": 1, "reason": "Use present simple for daily habits.", "category": "Present Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>At the moment, the teacher ___ the homework on the board.", "options": ["writes", "wrote", "is writing", "was writing"], "answer": 2, "reason": "At the moment signals present continuous.", "category": "Present Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Last year, we ___ English in a different classroom.", "options": ["study", "studied", "are studying", "were studying"], "answer": 1, "reason": "Last year signals past simple.", "category": "Past Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>At 10:00 last night, my friends ___ online.", "options": ["chat", "chatted", "are chatting", "were chatting"], "answer": 3, "reason": "A past action in progress at a specific time takes past continuous.", "category": "Past Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>I think the test ___ easy.", "options": ["is", "was", "will be", "is going to be"], "answer": 2, "reason": "I think usually takes will.", "category": "Will"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Look at Marta’s suitcase. She ___ on a trip.", "options": ["will go", "is going to go", "goes", "went"], "answer": 1, "reason": "The suitcase is visible evidence.", "category": "Going To"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>The bus ___ near my house every morning.", "options": ["stop", "stops", "is stopping", "stopped"], "answer": 1, "reason": "Every morning signals routine.", "category": "Present Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Shh! The baby ___ now.", "options": ["sleep", "slept", "is sleeping", "was sleeping"], "answer": 2, "reason": "Now signals present continuous.", "category": "Present Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>My aunt ___ me yesterday after lunch.", "options": ["call", "calls", "called", "is calling"], "answer": 2, "reason": "Yesterday after lunch signals past simple.", "category": "Past Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>While we ___ for the teacher, the bell rang.", "options": ["wait", "waited", "were waiting", "are waiting"], "answer": 2, "reason": "The longer background action takes past continuous.", "category": "Past Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>A: I forgot my notebook. B: Don’t worry. I ___ share mine.", "options": ["am going to", "will", "shared", "share"], "answer": 1, "reason": "This is a spontaneous offer.", "category": "Will"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>My parents already booked the hotel. We ___ in Ipiales this weekend.", "options": ["will stay", "are going to stay", "stayed", "stay"], "answer": 1, "reason": "The booking shows a previous plan.", "category": "Going To"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>He never ___ his phone in class.", "options": ["use", "uses", "is using", "used"], "answer": 1, "reason": "Never signals present simple.", "category": "Present Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>This month, I ___ more water because I want healthier habits.", "options": ["drink", "drank", "am drinking", "was drinking"], "answer": 2, "reason": "A temporary change around now can take present continuous.", "category": "Present Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>We ___ a movie last Friday night.", "options": ["watch", "watched", "are watching", "were watching"], "answer": 1, "reason": "Last Friday night signals past simple.", "category": "Past Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>When you called, I ___ dinner with my family.", "options": ["have", "had", "was having", "am having"], "answer": 2, "reason": "Use past continuous for the action in progress when another action happened.", "category": "Past Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Maybe my cousin ___ later.", "options": ["comes", "came", "will come", "is going to come"], "answer": 2, "reason": "Maybe usually introduces a prediction with will.", "category": "Will"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Look at the ball! It ___ into the street.", "options": ["will roll", "is going to roll", "rolled", "rolls"], "answer": 1, "reason": "There is visible evidence now.", "category": "Going To"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>My friends and I ___ basketball on Saturdays.", "options": ["play", "plays", "are playing", "played"], "answer": 0, "reason": "On Saturdays signals routine.", "category": "Present Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Right now, my mother ___ dinner.", "options": ["cook", "cooks", "is cooking", "cooked"], "answer": 2, "reason": "Right now signals present continuous.", "category": "Present Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>They ___ the project last week.", "options": ["finish", "finished", "are finishing", "were finishing"], "answer": 1, "reason": "Last week signals past simple.", "category": "Past Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>At 7:30 yesterday morning, I ___ to the university.", "options": ["walk", "walked", "was walking", "am walking"], "answer": 2, "reason": "A specific past moment plus ongoing action takes past continuous.", "category": "Past Continuous"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> What time does your class start?<br><strong>B:</strong> It ___ at 8:00 every day.", "options": ["start", "starts", "is starting", "started"], "answer": 1, "reason": "Every day signals present simple.", "category": "Present Simple"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> Why are you so quiet?<br><strong>B:</strong> I ___ to the listening activity right now.", "options": ["listen", "listened", "am listening", "was listening"], "answer": 2, "reason": "Right now signals present continuous.", "category": "Present Continuous"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> Did you see Laura yesterday?<br><strong>B:</strong> Yes. She ___ the library after class.", "options": ["visit", "visited", "is visiting", "was visiting"], "answer": 1, "reason": "Yesterday signals past simple.", "category": "Past Simple"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> Why didn’t you answer my message at 9:00 p.m.?<br><strong>B:</strong> Because I ___ for my quiz.", "options": ["study", "studied", "am studying", "was studying"], "answer": 3, "reason": "At 9:00 p.m. in the past signals past continuous.", "category": "Past Continuous"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> This bag is too heavy.<br><strong>B:</strong> Okay, I ___ you with it.", "options": ["help", "helped", "will help", "am going to help"], "answer": 2, "reason": "An immediate offer takes will.", "category": "Will"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> Why is Paula buying snacks?<br><strong>B:</strong> Because she ___ a picnic tomorrow.", "options": ["will have", "is going to have", "had", "has"], "answer": 1, "reason": "The intention was decided before speaking.", "category": "Going To"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> What does your uncle do every Sunday?<br><strong>B:</strong> He ___ his car and then rests.", "options": ["wash", "washes", "is washing", "washed"], "answer": 1, "reason": "Every Sunday signals habit.", "category": "Present Simple"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> Be quiet.<br><strong>B:</strong> Sorry. The baby ___.", "options": ["sleep", "sleeps", "is sleeping", "slept"], "answer": 2, "reason": "The action is happening now.", "category": "Present Continuous"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> What did you do after the exam?<br><strong>B:</strong> I ___ home and slept.", "options": ["go", "went", "am going", "was going"], "answer": 1, "reason": "A finished action after the exam takes past simple.", "category": "Past Simple"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> What were your parents doing when the lights went out?<br><strong>B:</strong> They ___ TV.", "options": ["watch", "watched", "are watching", "were watching"], "answer": 3, "reason": "The background action takes past continuous.", "category": "Past Continuous"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> Do you think Camilo ___ the competition?<br><strong>B:</strong> Yes, I think he will.", "options": ["wins", "won", "will win", "is going to win"], "answer": 2, "reason": "A prediction with think takes will.", "category": "Will"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> Look at Julia’s notes and flashcards.<br><strong>B:</strong> Yes, she ___ all night.", "options": ["will study", "is going to study", "studies", "studied"], "answer": 1, "reason": "The materials show evidence of a plan.", "category": "Going To"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> How often do you check your email?<br><strong>B:</strong> I ___ it every morning.", "options": ["check", "checks", "am checking", "checked"], "answer": 0, "reason": "Every morning signals present simple.", "category": "Present Simple"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> Why can’t I talk to Sara now?<br><strong>B:</strong> Because she ___ a shower.", "options": ["take", "takes", "is taking", "took"], "answer": 2, "reason": "Now signals present continuous.", "category": "Present Continuous"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> Where were you at noon yesterday?<br><strong>B:</strong> I ___ lunch with my classmates.", "options": ["have", "had", "am having", "was having"], "answer": 3, "reason": "At noon yesterday signals past continuous.", "category": "Past Continuous"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> I can’t find the classroom.<br><strong>B:</strong> Don’t worry. I ___ you.", "options": ["show", "showed", "will show", "am going to show"], "answer": 2, "reason": "This is an immediate offer.", "category": "Will"}, {"type": "conversation", "prompt": "Read the dialogue and choose the best option.<br><strong>A:</strong> Why are they carrying uniforms?<br><strong>B:</strong> Because they ___ a match after school.", "options": ["will play", "are going to play", "played", "play"], "answer": 1, "reason": "The preparation shows a previous plan.", "category": "Going To"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>My teacher sometimes ___ funny stories in class.", "options": ["tell", "tells", "is telling", "told"], "answer": 1, "reason": "Sometimes signals present simple.", "category": "Present Simple"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>Look! The children ___ in the rain.", "options": ["play", "played", "are playing", "were playing"], "answer": 2, "reason": "Look! signals present continuous.", "category": "Present Continuous"}, {"type": "mcq", "prompt": "Analyze the sentence and choose the best option.<br>My grandfather ___ in Bogotá when he was young.", "options": ["live", "lives", "lived", "is living"], "answer": 2, "reason": "When he was young refers to a finished past time.", "category": "Past Simple"}, {"type": "matching", "prompt": "Match each idiom with the best explanation in English (A1 level). All the idioms are together in this same section.", "left": ["Hold your horses", "Cut to the chase", "Out of sight, out of mind", "Hand to God", "Make yourself at home", "You are in hot water", "I am on cloud nine", "Miss the boat", "What’s the catch?"], "right": ["wait a moment", "say the main point now", "you forget something when you do not see it", "I am telling the truth", "feel relaxed in this place", "you are in trouble", "I am very happy", "be too late for an opportunity", "what is the hidden problem?"], "mapping": [0, 1, 2, 3, 4, 5, 6, 7, 8], "reason": "Read each idiom and choose the simplest meaning.", "category": "Idioms"}];
+const LETTERS = ["A","B","C","D","E","F"];
+
+let selectedQuestions = [];
+let currentIndex = 0;
+let score = 0;
+let streak = 0;
+let answered = false;
+let clock = null;
+let questionTick = null;
+let totalSeconds = 0;
+let questionSeconds = 120;
+let remaining = 120;
+let infractions = 0;
+let review = [];
+let launched = false;
+let pendingAutoSkip = false;
+let selectedCount = 30;
+
+const screens = {
+  start: document.getElementById("screenStart"),
+  quiz: document.getElementById("screenQuiz"),
+  result: document.getElementById("screenResult"),
+  overlay: document.getElementById("screenOverlay")
+};
+
+function showScreen(name) {
+  Object.values(screens).forEach(s => s.classList.remove("active"));
+  screens[name].classList.add("active");
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function cloneQuestion(q) {
+  if (q.type === "matching") {
+    const rightWithIndex = q.right.map((text, index) => ({ text, index }));
+    const shuffledRight = shuffle(rightWithIndex);
+    const indexMap = new Map(shuffledRight.map((item, newIndex) => [item.index, newIndex]));
+    return {
+      ...q,
+      right: shuffledRight.map(item => item.text),
+      mapping: q.mapping.map(originalIndex => indexMap.get(originalIndex))
+    };
+  }
+  const idx = shuffle(q.options.map((_, i) => i));
+  return {
+    ...q,
+    options: idx.map(i => q.options[i]),
+    answer: idx.indexOf(q.answer)
+  };
+}
+
+function sampleFromPool(pool, amount) {
+  return shuffle(pool).slice(0, Math.min(amount, pool.length)).map(cloneQuestion);
+}
+
+function pickQuestions(totalCount = 30) {
+  const mcqPool = RAW_QUESTION_BANK.filter(q => q.type === "mcq");
+  const conversationPool = RAW_QUESTION_BANK.filter(q => q.type === "conversation");
+  const idiomQuestion = RAW_QUESTION_BANK.find(q => q.category === "Idioms");
+
+  let picked = [
+    ...sampleFromPool(mcqPool, 23),
+    ...sampleFromPool(conversationPool, 6),
+    cloneQuestion(idiomQuestion)
+  ];
+
+  picked = shuffle(picked).slice(0, totalCount);
+  return picked;
+}
+
+function formatTime(s) {
+  const m = String(Math.floor(s/60)).padStart(2,"0");
+  const sec = String(s%60).padStart(2,"0");
+  return `${m}:${sec}`;
+}
+
+function updateTop() {
+  const visibleIndex = screens.quiz.classList.contains("active") ? Math.min(currentIndex + 1, selectedQuestions.length || selectedCount) : 0;
+  document.getElementById("pillProgress").textContent = `Question ${visibleIndex} / ${selectedQuestions.length || selectedCount}`;
+  document.getElementById("pillScore").textContent = `Score: ${score}`;
+  document.getElementById("pillTime").textContent = `Time: ${formatTime(totalSeconds)}`;
+}
+
+function calcGrade(correct, total) {
+  let g = 1 + (correct / total) * 4;
+  g = Math.max(1, Math.min(5, g));
+  return g.toFixed(1);
+}
+
+function requestFull() {
+  const el = document.documentElement;
+  if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+}
+
+function startQuiz(totalCount) {
+  selectedCount = totalCount;
+  selectedQuestions = pickQuestions(totalCount);
+  currentIndex = 0;
+  score = 0;
+  streak = 0;
+  answered = false;
+  totalSeconds = 0;
+  infractions = 0;
+  review = [];
+  launched = true;
+  pendingAutoSkip = false;
+  showScreen("quiz");
+  requestFull();
+  startClock();
+  renderQuestion();
+}
+
+function startClock() {
+  clearInterval(clock);
+  clock = setInterval(() => {
+    totalSeconds++;
+    updateTop();
+  }, 1000);
+}
+
+function startQuestionTimer() {
+  clearInterval(questionTick);
+  remaining = questionSeconds;
+  updateTimeBar();
+  questionTick = setInterval(() => {
+    remaining--;
+    updateTimeBar();
+    if (remaining <= 0) {
+      clearInterval(questionTick);
+      if (!answered) processAnswer(-1);
+    }
+  }, 1000);
+}
+
+function updateTimeBar() {
+  const pct = Math.max(0, (remaining / questionSeconds) * 100);
+  const bar = document.getElementById("timeBar");
+  bar.style.width = pct + "%";
+  bar.style.background = pct < 30
+    ? "linear-gradient(90deg, #f59e0b, #ef4444)"
+    : "linear-gradient(90deg, var(--blue), #86efac)";
+}
+
+function renderQuestion() {
+  answered = false;
+  document.getElementById("btnNext").style.display = "none";
+  document.getElementById("btnFinish").style.display = "none";
+  document.getElementById("btnCheckMatch").style.display = "none";
+
+  const q = selectedQuestions[currentIndex];
+  questionSeconds = q.type === "matching" ? 420 : 120;
+  document.getElementById("qTag").textContent = q.category;
+  document.getElementById("qNumber").textContent = `Item ${currentIndex + 1} of ${selectedQuestions.length}`;
+  document.getElementById("qStreak").textContent = `Streak: ${streak}`;
+  document.getElementById("questionText").innerHTML = q.prompt.replace(/\n/g, "<br>");
+  document.getElementById("feedback").innerHTML = q.type === "matching"
+    ? "Match each idiom on the left with the best simple explanation on the right, then press <strong>Check Matching</strong>. You have <strong>7 minutes</strong> for this section."
+    : "Choose the best answer according to the context. You have <strong>2 minutes</strong> for this question.";
+
+  const area = document.getElementById("questionArea");
+  area.innerHTML = "";
+
+  if (q.type === "mcq" || q.type === "conversation") {
+    const box = document.createElement("div");
+    box.className = "options";
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement("button");
+      btn.className = "option";
+      btn.innerHTML = `<div class="letter">${LETTERS[i]}</div><div>${opt}</div>`;
+      btn.onclick = () => processAnswer(i);
+      box.appendChild(btn);
+    });
+    area.appendChild(box);
+  } else if (q.type === "matching") {
+    const wrap = document.createElement("div");
+    wrap.className = "matchingWrap";
+
+    const leftPanel = document.createElement("div");
+    leftPanel.className = "matchPanel";
+    leftPanel.innerHTML = `<div class="matchPanelTitle">Left column: idioms</div>`;
+    q.left.forEach((leftText, i) => {
+      const row = document.createElement("div");
+      row.className = "matchRow";
+      row.dataset.row = i;
+      row.innerHTML = `
+        <div class="matchLeft"><strong>${i + 1}.</strong> ${leftText}</div>
+        <select class="matchSelect" data-index="${i}">
+          <option value="">Select a meaning</option>
+          ${q.right.map((rt, j) => `<option value="${j}">${String.fromCharCode(65 + j)}. ${rt}</option>`).join("")}
+        </select>
+      `;
+      leftPanel.appendChild(row);
+    });
+
+    const rightPanel = document.createElement("div");
+    rightPanel.className = "matchPanel";
+    rightPanel.innerHTML = `<div class="matchPanelTitle">Right column: simple meanings</div>`;
+    q.right.forEach((choice, i) => {
+      const card = document.createElement("div");
+      card.className = "matchChoice";
+      card.innerHTML = `<strong>${String.fromCharCode(65 + i)}.</strong> ${choice}`;
+      rightPanel.appendChild(card);
+    });
+
+    wrap.appendChild(leftPanel);
+    wrap.appendChild(rightPanel);
+    area.appendChild(wrap);
+    document.getElementById("btnCheckMatch").style.display = "inline-flex";
+  }
+
+  startQuestionTimer();
+  updateTop();
+}
+
+function processAnswer(choice, securityReason = "") {
+  if (answered) return;
+  answered = true;
+  clearInterval(questionTick);
+  const q = selectedQuestions[currentIndex];
+
+  if (q.type === "matching") {
+    const rows = [...document.querySelectorAll(".matchRow")];
+    const selects = [...document.querySelectorAll(".matchSelect")];
+    const allAnswered = selects.every(sel => sel.value !== "");
+    if (choice !== -1 && choice !== -2 && !allAnswered) {
+      answered = false;
+      document.getElementById("feedback").innerHTML = "<strong>Please complete all the matches</strong> before checking your answer.";
+      startQuestionTimer();
+      return;
+    }
+
+    let ok = true;
+    let yourAnswerParts = [];
+    let correctParts = [];
+
+    rows.forEach((row, i) => {
+      const sel = selects[i];
+      sel.disabled = true;
+      const selectedVal = sel.value === "" ? null : Number(sel.value);
+      const correctVal = q.mapping[i];
+      yourAnswerParts.push(`${i + 1} → ${selectedVal === null ? "No answer" : String.fromCharCode(65 + selectedVal)}`);
+      correctParts.push(`${i + 1} → ${String.fromCharCode(65 + correctVal)}`);
+      if (selectedVal === correctVal) {
+        row.classList.add("correct");
+      } else {
+        row.classList.add("wrong");
+        ok = false;
+      }
+    });
+
+    if (choice === -1) {
+      streak = 0;
+      document.getElementById("feedback").innerHTML = "<strong>Your time is over.</strong> This item was marked as incorrect.";
+    } else if (choice === -2) {
+      streak = 0;
+      document.getElementById("feedback").innerHTML = `<strong>Security alert.</strong> ${securityReason || "You left the activity."} This item was marked as incorrect.`;
+      ok = false;
+    } else if (ok) {
+      score++;
+      streak++;
+      document.getElementById("feedback").innerHTML = `<strong>Correct.</strong> ${q.reason}`;
+    } else {
+      streak = 0;
+      document.getElementById("feedback").innerHTML = "<strong>Not correct.</strong> Review the simple meanings and continue.";
+    }
+
+    review.push({
+      prompt: q.prompt,
+      yourAnswer: yourAnswerParts.join(" | "),
+      correctAnswer: correctParts.join(" | "),
+      reason: q.reason,
+      ok: choice !== -1 && choice !== -2 && ok
+    });
+  } else {
+    const opts = [...document.querySelectorAll(".option")];
+    opts.forEach(el => el.classList.add("disabled"));
+    if (choice >= 0 && opts[choice]) opts[choice].classList.add(choice === q.answer ? "correct" : "wrong");
+
+    if (choice >= 0 && choice === q.answer) {
+      score++;
+      streak++;
+      document.getElementById("feedback").innerHTML = `<strong>Correct.</strong> ${q.reason}`;
+    } else if (choice === -1) {
+      streak = 0;
+      if (opts[q.answer]) opts[q.answer].classList.add("correct");
+      document.getElementById("feedback").innerHTML = "<strong>Your time is over.</strong> This item was marked as incorrect.";
+    } else {
+      streak = 0;
+      if (opts[q.answer]) opts[q.answer].classList.add("correct");
+      document.getElementById("feedback").innerHTML = choice === -2
+        ? `<strong>Security alert.</strong> ${securityReason || "Restricted action detected."} This item was marked as incorrect.`
+        : "<strong>Not correct.</strong> Review the clue and continue.";
+    }
+
+    review.push({
+      prompt: q.prompt,
+      yourAnswer: choice >= 0 ? `${LETTERS[choice]}. ${q.options[choice]}` : "No answer",
+      correctAnswer: `${LETTERS[q.answer]}. ${q.options[q.answer]}`,
+      reason: q.reason,
+      ok: choice === q.answer
+    });
+  }
+
+  document.getElementById("qStreak").textContent = `Streak: ${streak}`;
+  if (currentIndex === selectedQuestions.length - 1) document.getElementById("btnFinish").style.display = "inline-flex";
+  else document.getElementById("btnNext").style.display = "inline-flex";
+  document.getElementById("btnCheckMatch").style.display = "none";
+  updateTop();
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= selectedQuestions.length) finishQuiz();
+  else renderQuestion();
+}
+
+function finishQuiz() {
+  clearInterval(clock);
+  clearInterval(questionTick);
+  showScreen("result");
+  const total = selectedQuestions.length;
+  document.getElementById("resCorrect").textContent = `${score}/${total}`;
+  document.getElementById("resGrade").textContent = calcGrade(score, total);
+  document.getElementById("resAcc").textContent = Math.round((score / total) * 100) + "%";
+  document.getElementById("resFlags").textContent = infractions;
+  document.getElementById("reviewList").innerHTML = review.map((r, i) => `
+    <div class="reviewItem">
+      <div style="font-weight:900; margin-bottom:6px;">${i + 1}. ${r.prompt.replace(/\n/g, "<br>")}</div>
+      <div><strong>Your answer:</strong> <span style="color:${r.ok ? '#b9ffd6' : '#ffd3d3'}">${r.yourAnswer}</span></div>
+      <div><strong>Correct answer:</strong> ${r.correctAnswer}</div>
+      <div class="tiny" style="margin-top:6px;">${r.reason}</div>
+    </div>
+  `).join("");
+  updateTop();
+}
+
+function handleSecuritySkip(reasonText) {
+  if (!launched || !screens.quiz.classList.contains("active") || answered) return;
+  pendingAutoSkip = true;
+  processAnswer(-2, reasonText || "Security event detected.");
+}
+
+function applyInfraction(message) {
+  if (!launched || !screens.quiz.classList.contains("active")) return;
+  infractions++;
+  remaining = Math.max(0, remaining - 8);
+  document.getElementById("overlayText").innerHTML = message + "<br><br><strong>This question was marked as incorrect.</strong>";
+  document.getElementById("overlayReason").textContent = message;
+  handleSecuritySkip(message);
+  document.getElementById("btnNext").style.display = "none";
+  document.getElementById("btnFinish").style.display = "none";
+  document.getElementById("btnCheckMatch").style.display = "none";
+  showScreen("overlay");
+}
+
+document.getElementById("btnStart30").onclick = () => startQuiz(30);
+document.getElementById("btnCheckMatch").onclick = () => processAnswer("matching");
+document.getElementById("btnNext").onclick = nextQuestion;
+document.getElementById("btnFinish").onclick = finishQuiz;
+document.getElementById("btnRestart").onclick = () => location.reload();
+document.getElementById("btnPrint").onclick = () => window.print();
+document.getElementById("btnContinue").onclick = () => {
+  showScreen("quiz");
+  requestFull();
+  if (pendingAutoSkip) {
+    pendingAutoSkip = false;
+    if (currentIndex === selectedQuestions.length - 1) finishQuiz();
+    else nextQuestion();
+  }
+};
+
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("copy", e => e.preventDefault());
+document.addEventListener("cut", e => e.preventDefault());
+document.addEventListener("paste", e => e.preventDefault());
+document.addEventListener("dragstart", e => e.preventDefault());
+document.addEventListener("selectstart", e => e.preventDefault());
+
+document.addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (
+    e.key === "F12" ||
+    (e.ctrlKey && e.shiftKey && ["i","j","c"].includes(k)) ||
+    (e.ctrlKey && ["u","s","p","c","v","x","a"].includes(k))
+  ) {
+    e.preventDefault();
+    applyInfraction("Restricted keyboard shortcut detected.");
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) applyInfraction("Tab change or page minimization detected.");
+});
+
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && launched && screens.quiz.classList.contains("active")) {
+    applyInfraction("Fullscreen mode was exited during the quiz.");
+  }
+});
+
+window.onbeforeunload = function() {
+  if (launched && screens.quiz.classList.contains("active")) return "Your progress may be lost.";
+};
+
+// Animated canvas background
+const canvas = document.getElementById("bg");
+const ctx = canvas.getContext("2d");
+function resizeCanvas() {
+  canvas.width = window.innerWidth * devicePixelRatio;
+  canvas.height = window.innerHeight * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+const particles = Array.from({length:38}, () => ({
+  x: Math.random() * window.innerWidth,
+  y: Math.random() * window.innerHeight,
+  r: 2 + Math.random() * 7,
+  dx: -0.45 + Math.random() * 0.9,
+  dy: -0.45 + Math.random() * 0.9,
+  c: Math.random() > 0.5 ? "125,211,252" : Math.random() > 0.5 ? "250,204,21" : "255,255,255"
+}));
+
+function drawBg() {
+  const w = window.innerWidth, h = window.innerHeight;
+  ctx.clearRect(0, 0, w, h);
+
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, "#0b3b8c");
+  g.addColorStop(0.55, "#1098ad");
+  g.addColorStop(1, "#f59e0b");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = "rgba(255,255,255,.08)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 8; i++) {
+    ctx.beginPath();
+    ctx.moveTo(0, h * (i / 8));
+    ctx.lineTo(w, h * (i / 8) + 15);
+    ctx.stroke();
+  }
+
+  particles.forEach(p => {
+    p.x += p.dx;
+    p.y += p.dy;
+    if (p.x < -20) p.x = w + 20;
+    if (p.x > w + 20) p.x = -20;
+    if (p.y < -20) p.y = h + 20;
+    if (p.y > h + 20) p.y = -20;
+    const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+    grad.addColorStop(0, `rgba(${p.c}, .42)`);
+    grad.addColorStop(1, `rgba(${p.c}, 0)`);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+updateTop();
+</script>
+</body>
+</html>
